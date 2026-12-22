@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moto Campers Society App</title>
+    <meta name="theme-color" content="#0d1b2a">
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --navy-dark: #07111e;
+            --navy-medium: #0d1b2a;
+            --navy-light: #1b4965;
+            --gold-accent: #f1c40f;
+            --card-white: #ffffff;
+            --text-dark: #1c2541;
+            --text-muted: #5c677d;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, var(--navy-medium) 0%, var(--navy-dark) 100%);
+            background-attachment: fixed;
+            color: var(--text-dark);
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        /* --- LOGIN & PIN LOCK OVERLAYS --- */
+        #auth-overlay, #pin-lock-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--navy-dark) 0%, #02060c 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s ease;
+        }
+
+        #pin-lock-overlay {
+            z-index: 10000;
+            display: none;
+        }
+
+        .auth-card {
+            background: rgba(13, 27, 42, 0.96);
+            border: 2px solid var(--navy-light);
+            border-top: 5px solid var(--gold-accent);
+            padding: 30px 22px;
+            width: 92%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            color: #ffffff;
+            box-sizing: border-box;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px 14px;
+            margin: 8px 0;
+            background: rgba(7, 17, 30, 0.7);
+            border: 1px solid var(--navy-light);
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        .auth-input:focus {
+            border-color: var(--gold-accent);
+            outline: none;
+            box-shadow: 0 0 10px rgba(241, 196, 15, 0.2);
+        }
+
+        .auth-link {
+            color: var(--gold-accent);
+            font-size: 13px;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .auth-toggle-view { display: none; }
+        .auth-toggle-view.active-view { display: block; }
+
+        /* --- SETTINGS & SECURITY MODAL --- */
+        #profile-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 17, 30, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #profile-modal.modal-active { display: flex; }
+
+        .modal-tabs {
+            display: flex;
+            gap: 6px;
+            margin: 15px 0;
+            background: rgba(7, 17, 30, 0.6);
+            padding: 5px;
+            border-radius: 12px;
+        }
+
+        .modal-tab-btn {
+            flex: 1;
+            background: transparent;
+            color: #a4b3c6;
+            border: none;
+            padding: 8px 6px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-tab-btn.active {
+            background: var(--gold-accent);
+            color: var(--navy-dark);
+        }
+
+        .settings-pane { display: none; text-align: left; }
+        .settings-pane.active { display: block; }
+
+        .field-label {
+            font-size: 12px;
+            color: var(--gold-accent);
+            font-weight: bold;
+            margin-top: 8px;
+            display: block;
+        }
+
+        /* --- CHAT BOX --- */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 360px;
+            background: #f8f9fa;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #f1f3f5;
+        }
+        .chat-bubble {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            max-width: 85%;
+        }
+        .chat-bubble.msg-me { align-self: flex-end; flex-direction: row-reverse; }
+        .chat-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--gold-accent); background: #0d1b2a; }
+        .chat-content { background: white; padding: 10px 14px; border-radius: 14px; border-top-left-radius: 2px; text-align: left; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+        .chat-bubble.msg-me .chat-content { background: var(--navy-light); color: white; border-radius: 14px; border-top-right-radius: 2px; }
+        .chat-user-info { font-size: 11px; font-weight: bold; color: var(--navy-light); margin-bottom: 3px; }
+        .chat-bubble.msg-me .chat-user-info { color: var(--gold-accent); text-align: right; }
+        .chat-text { font-size: 13px; line-height: 1.4; word-break: break-word; color: #1c2541; }
+        .chat-bubble.msg-me .chat-text { color: white; }
+        .chat-input-area { display: flex; padding: 10px; background: white; border-top: 1px solid #edf2f7; gap: 8px; }
+
+        /* --- CHECKLIST --- */
+        .checklist-label { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; cursor: pointer; }
+        .checklist-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--navy-light); cursor: pointer; }
+
+        /* --- HEADER & NAV --- */
+        header {
+            background: linear-gradient(180deg, #112233 0%, var(--navy-medium) 100%);
+            color: white;
+            padding: 36px 15px 22px 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            border-bottom: 3px solid var(--gold-accent);
+            position: relative;
+        }
+        .logout-btn-header {
+            position: absolute; top: 12px; right: 12px; background: rgba(231, 76, 60, 0.2);
+            color: #ff6b6b; border: 1px solid #e74c3c; padding: 5px 10px; border-radius: 15px; font-size: 11px; font-weight: bold; cursor: pointer;
+        }
+        .install-btn-header {
+            position: absolute; top: 12px; left: 12px; background: rgba(241, 196, 15, 0.2);
+            color: var(--gold-accent); border: 1px solid var(--gold-accent); padding: 5px 10px; border-radius: 15px; font-size: 11px; font-weight: bold; cursor: pointer; display: none;
+        }
+        .status-badge {
+            display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 20px;
+            font-size: 10px; font-weight: bold; letter-spacing: 0.5px; background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71;
+        }
+        .status-badge.offline { background: rgba(241, 196, 15, 0.2); color: var(--gold-accent); border-color: var(--gold-accent); }
+        .main-logo { width: 105px; height: 105px; border: 3px solid var(--gold-accent); border-radius: 50%; margin: 8px auto 10px auto; display: block; object-fit: cover; background: var(--navy-dark); }
+        .app-title { font-size: 22px; font-weight: 800; letter-spacing: 1.5px; margin: 0; text-transform: uppercase; color: #ffffff; }
+        .app-subtitle { font-size: 11px; color: var(--gold-accent); margin: 4px 0 0 0; letter-spacing: 3px; text-transform: uppercase; font-weight: bold; }
+
+        .nav-container { position: sticky; top: 0; z-index: 1000; background: rgba(17, 34, 51, 0.95); backdrop-filter: blur(10px); overflow-x: auto; white-space: nowrap; padding: 10px 5px; }
+        .nav-buttons { display: inline-flex; gap: 8px; padding: 0 10px; }
+        .btn { background: transparent; color: #a4b3c6; border: 2px solid transparent; padding: 8px 14px; border-radius: 25px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .btn.active-nav { background: linear-gradient(135deg, var(--gold-accent) 0%, #d4ac0d 100%); color: var(--navy-dark); }
+
+        .content-section { display: none; padding: 26px 20px; max-width: 460px; margin: 22px auto; background: var(--card-white); border-radius: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); border-top: 5px solid var(--navy-light); box-sizing: border-box; }
+        .active-section { display: block; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .list-item { text-align: left; padding: 12px 10px; border-bottom: 1px solid #edf2f7; font-size: 14px; }
+        .btn-action { background: linear-gradient(135deg, var(--navy-light) 0%, var(--navy-medium) 100%); color: white; padding: 12px 20px; border-radius: 12px; border: none; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-sos { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; font-size: 15px; padding: 14px; width: 92%; display: block; border-radius: 14px; text-decoration: none; font-weight: bold; margin: 12px auto; box-sizing: border-box; }
+        .alert-box { background: #f0f4f8; border-left: 4px solid var(--navy-light); padding: 12px; border-radius: 8px; text-align: left; font-size: 13px; }
+        .chat-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+        .chat-note { font-size: 11px; color: var(--text-muted); margin-top: 6px; min-height: 16px; }
+    </style>
+</head>
+<body>
+
+    <!-- --- OFFLINE 4-DIGIT PIN LOCK OVERLAY --- -->
+    <div id="pin-lock-overlay">
+        <div class="auth-card">
+            <h2 style="color:white; margin:0 0 8px 0;">🔒 App Locked</h2>
+            <p style="font-size:13px; color:#a4b3c6; margin:0 0 15px 0;">Ilagay ang iyong 4-digit MCS PIN para mabuksan ang app.</p>
+            <input type="password" id="unlock-pin-input" class="auth-input" maxlength="4" inputmode="numeric" placeholder="••••" style="text-align:center; font-size:24px; letter-spacing:10px;">
+            <button type="button" class="btn-action" style="width:100%; margin-top:10px; background:var(--gold-accent); color:var(--navy-dark);" onclick="verifyAppPin()">Unlock App</button>
+        </div>
+    </div>
+
+    <!-- --- LOGIN OVERLAY --- -->
+    <div id="auth-overlay">
+        <div class="auth-card">
+            <img src="1731.png" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%231b4965%22/><text x=%2250%22 y=%2258%22 font-size=%2232%22 text-anchor=%22middle%22 fill=%22%23f1c40f%22 font-family=%22sans-serif%22 font-weight=%22bold%22>MCS</text></svg>'" alt="MCS Logo" style="width:72px; height:72px; border-radius:50%; border:2px solid var(--gold-accent); display:block; margin:0 auto 10px auto; object-fit:cover;">
+            <div style="font-size:16px; font-weight:800; color:white; letter-spacing:1px; text-transform:uppercase; margin-bottom:16px;">Moto Camper Society</div>
+
+            <div id="view-login" class="auth-toggle-view active-view">
+                <h2 style="color:white; font-size:19px; margin-bottom:12px;">Log In</h2>
+                <input type="email" id="login-email" class="auth-input" placeholder="Email Address">
+                <input type="password" id="login-pass" class="auth-input" placeholder="Password">
+                <button type="button" class="btn-action" style="width:100%; margin-top:12px; background:var(--gold-accent); color:var(--navy-dark);" onclick="handleSignIn()">Sign In</button>
+                <div style="margin-top:14px;">
+                    <a class="auth-link" onclick="switchAuthView('view-register-account')">Create Account</a> &bull;
+                    <a class="auth-link" onclick="switchAuthView('view-forgot')">Forgot Password?</a>
+                </div>
+            </div>
+
+            <div id="view-register-account" class="auth-toggle-view">
+                <h2 style="color:white; font-size:19px; margin-bottom:12px;">Exclusive Member Sign Up</h2>
+                <input type="text" id="reg-invite" class="auth-input" placeholder="Club Invite Code (MCS-CAMANAVA-2027)">
+                <input type="text" id="reg-rider-name" class="auth-input" placeholder="Rider Name / Callsign (Hal. JEFF / BOD)">
+                <input type="email" id="reg-email" class="auth-input" placeholder="Email Address">
+                <input type="password" id="reg-pass" class="auth-input" placeholder="Password (Min 6 chars)">
+                <input type="text" id="reg-ice" class="auth-input" placeholder="ICE Contact (Name & Mobile)">
+                <button type="button" class="btn-action" style="width:100%; margin-top:12px; background:var(--navy-light);" onclick="handleSignUp()">Register New Account</button>
+                <div style="margin-top:14px;">
+                    <a class="auth-link" onclick="switchAuthView('view-login')">Already have an account? Log In</a>
+                </div>
+            </div>
+
+            <div id="view-forgot" class="auth-toggle-view">
+                <h2 style="color:white; font-size:19px; margin-bottom:12px;">Reset Password</h2>
+                <p style="font-size:12px; color:#a4b3c6; margin-bottom:12px;">I-type ang nakarehistrong email address.</p>
+                <input type="email" id="forgot-email" class="auth-input" placeholder="Registered Email Address">
+                <button type="button" class="btn-action" style="width:100%; margin-top:12px; background:var(--navy-light);" onclick="handleForgotPassword()">Send Reset Link</button>
+                <div style="margin-top:14px;">
+                    <a class="auth-link" onclick="switchAuthView('view-login')">Bumalik sa Log In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- --- SETTINGS & SECURITY CENTER MODAL --- -->
+    <div id="profile-modal">
+        <div class="auth-card" style="border-top-color: var(--gold-accent);">
+            <h2 style="color:white; font-size:18px; margin:0;">⚙️ Profile &amp; Security Settings</h2>
+
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab-btn active" onclick="switchSettingsTab('pane-profile', this)">Rider &amp; ICE</button>
+                <button type="button" class="modal-tab-btn" onclick="switchSettingsTab('pane-security', this)">Security</button>
+                <button type="button" class="modal-tab-btn" onclick="switchSettingsTab('pane-offline', this)">Offline</button>
+            </div>
+
+            <!-- TAB 1: RIDER & ICE PROFILE -->
+            <div id="pane-profile" class="settings-pane active">
+                <div style="position: relative; width: 76px; height: 76px; margin: 0 auto 12px auto;">
+                    <img id="modal-avatar-preview" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231b4965'/><circle cx='50' cy='38' r='16' fill='%23f1c40f'/><path d='M20 82c4-18 56-18 60 0' fill='%23f1c40f'/></svg>" alt="Preview" style="width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid var(--gold-accent);">
+                    <input type="file" id="modal-avatar-input" accept="image/*" style="display:none;" onchange="previewModalAvatar(this)">
+                    <label for="modal-avatar-input" style="position:absolute; bottom:-2px; right:-2px; background:var(--gold-accent); color:var(--navy-dark); width:24px; height:24px; border-radius:50%; font-size:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:bold;">📷</label>
+                </div>
+                <label class="field-label">Buong Pangalan (Full Name):</label>
+                <input type="text" id="edit-profile-name" class="auth-input" placeholder="Hal. Juan Dela Cruz">
+                <label class="field-label">Motor / Plate Number:</label>
+                <input type="text" id="edit-profile-bike" class="auth-input" placeholder="Hal. Honda Click 125 - ABC 123">
+                <label class="field-label">Blood Type:</label>
+                <input type="text" id="edit-profile-blood" class="auth-input" placeholder="Hal. O+, A+, B+">
+                <label class="field-label">Emergency Contact (Name &amp; Number):</label>
+                <input type="text" id="edit-profile-ice" class="auth-input" placeholder="Hal. Maria - 0917-000-0000">
+            </div>
+
+            <!-- TAB 2: SECURITY SETTINGS -->
+            <div id="pane-security" class="settings-pane">
+                <p style="font-size:12px; color:#a4b3c6; margin-top:0;">Gumawa ng optional 4-digit PIN lock para protektado ang Rider ID at ICE details mo kahit offline.</p>
+                <label class="field-label">4-Digit Offline App PIN:</label>
+                <input type="password" id="setting-pin-input" class="auth-input" maxlength="4" inputmode="numeric" placeholder="Hal. 1234 (Blank para i-off)">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="button" class="btn-action" style="flex:1; padding:10px; font-size:12px;" onclick="saveAppPin()">I-save ang PIN</button>
+                    <button type="button" class="btn-action" style="flex:1; padding:10px; font-size:12px; background:#e74c3c;" onclick="removeAppPin()">I-remove PIN</button>
+                </div>
+                <hr style="border:0; border-top:1px solid var(--navy-light); margin:16px 0;">
+                <button type="button" class="btn-action" style="width:100%; font-size:12px; background:#2c3e50;" onclick="handleForgotPassword()">🔑 Send Password Reset Link</button>
+            </div>
+
+            <!-- TAB 3: OFFLINE & STORAGE -->
+            <div id="pane-offline" class="settings-pane">
+                <p style="font-size:12px; color:#a4b3c6; margin-top:0;">Awtomatikong naka-save sa phone mo ang Gear Checklist, Hand Signals, Hotlines, at huling na-load na Campsites para mabasa kahit walang signal.</p>
+                <button type="button" class="btn-action" style="width:100%; margin-bottom:10px; font-size:13px;" onclick="syncOfflineData()">🔄 I-sync / Refresh Campsites</button>
+                <button type="button" class="btn-action" style="width:100%; background:#c0392b; font-size:13px;" onclick="clearLocalAppCache()">🗑️ I-clear ang Saved Cache</button>
+                <div id="offline-cache-status" style="font-size:11px; color:var(--gold-accent); margin-top:10px; text-align:center;"></div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:18px;">
+                <button type="button" class="btn-action" style="flex:1; background:#5c677d; padding:10px;" onclick="closeProfileModal()">Isara</button>
+                <button type="button" class="btn-action" style="flex:1; background:var(--gold-accent); color:var(--navy-dark); padding:10px;" onclick="saveProfileData()">I-save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- --- MAIN APP HEADER --- -->
+    <header>
+        <button type="button" id="install-app-btn" class="install-btn-header" onclick="installApp()">📲 Install App</button>
+        <button type="button" class="logout-btn-header" onclick="handleSignOut()">🚪 Log Out</button>
+        <img src="1731.png" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%231b4965%22/><text x=%2250%22 y=%2258%22 font-size=%2232%22 text-anchor=%22middle%22 fill=%22%23f1c40f%22 font-family=%22sans-serif%22 font-weight=%22bold%22>MCS</text></svg>'" alt="MCS Logo" class="main-logo">
+        <h1 class="app-title">Moto Camper Society</h1>
+        <div class="app-subtitle">Official Group Hub</div>
+        <div id="network-status-badge" class="status-badge">🟢 Online</div>
+        <br>
+
+        <div style="margin-top:14px; display:inline-flex; align-items:center; gap:12px; background:rgba(255,255,255,0.07); padding:8px 16px; border-radius:30px; border:1px solid rgba(255,255,255,0.12); cursor:pointer;" onclick="openProfileModal()">
+            <img id="header-user-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231b4965'/><circle cx='50' cy='38' r='16' fill='%23f1c40f'/><path d='M20 82c4-18 56-18 60 0' fill='%23f1c40f'/></svg>" alt="User Avatar" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid var(--gold-accent);">
+            <div style="text-align:left;">
+                <div id="header-user-name" style="font-size:14px; font-weight:bold; color:white;">MCS Trial Member</div>
+                <div id="header-user-email" style="font-size:11px; color:var(--gold-accent);">Settings &amp; Security</div>
+            </div>
+            <span style="font-size:14px;">⚙️</span>
+        </div>
+    </header>
+
+    <div class="nav-container">
+        <div class="nav-buttons">
+            <button type="button" class="btn active-nav" id="nav-register" onclick="showSection('register')">Register</button>
+            <button type="button" class="btn" id="nav-events" onclick="showSection('events')">Events</button>
+            <button type="button" class="btn" id="nav-campsites" onclick="showSection('campsites')">Campsites</button>
+            <button type="button" class="btn" id="nav-chat" onclick="showSection('chat')">Club Chat</button>
+            <button type="button" class="btn" id="nav-checklist" onclick="showSection('checklist')">Gear Checklist</button>
+            <button type="button" class="btn" id="nav-merch" onclick="showSection('merch')">Merch</button>
+            <button type="button" class="btn" id="nav-partners" onclick="showSection('partners')">Partners</button>
+            <button type="button" class="btn" id="nav-donation" onclick="showSection('donation')">Donation</button>
+            <button type="button" class="btn" id="nav-officers" onclick="showSection('officers')">Officers</button>
+            <button type="button" class="btn" id="nav-community" onclick="showSection('community')">Safety Hub</button>
+        </div>
+    </div>
+
+    <!-- 1. REGISTRATION & RIDER ICE CARD -->
+    <div id="register" class="content-section active-section">
+        <h2>Maging Miyembro</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Mag-apply at sumali sa aming pamilya. Siguraduhing handa ang iyong mga requirements.</p>
+        <div class="alert-box">
+            <strong style="color: var(--navy-light);">🔑 Kailangang Dokumento (Required):</strong>
+            <ul style="margin: 8px 0 0 15px; padding: 0; line-height: 1.6;">
+                <li>Valid ID &amp; Driver's License</li>
+                <li>OR / CR ng inyong Motorsiklo</li>
+                <li>Plate Number</li>
+            </ul>
+        </div>
+        <br>
+        <div class="alert-box" style="background:#fffdf6; border-left-color:var(--gold-accent);">
+            <strong style="color:var(--navy-medium);">🪪 My Offline Rider / ICE Card:</strong>
+            <div id="ice-card-summary" style="margin-top:6px; font-size:12px; line-height:1.6;">
+                I-tap ang <strong>Settings &amp; Security</strong> sa header upang ilagay ang Motor/Plate, Blood Type, at Emergency Contact.
+            </div>
+        </div>
+        <br>
+        <a href="https://google.com" target="_blank" rel="noopener noreferrer" class="btn-action">Simulan ang Registration</a>
+    </div>
+
+    <!-- 2. EVENTS -->
+    <div id="events" class="content-section">
+        <h2>Mga Kaganapan at Larawan</h2>
+        <h3>📅 Rides &amp; Meetings Calendar</h3>
+        <div style="position: relative; padding-bottom: 75%; height: 0; overflow: hidden; max-width: 100%; border: 2px solid var(--navy-medium); border-radius: 12px;">
+            <iframe src="https://calendar.google.com/calendar/embed?src=en.philippines%23holiday%40group.v.calendar.google.com&ctz=Asia%2FManila"
+                    title="MCS Events Calendar"
+                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+                    loading="lazy">
+            </iframe>
+        </div>
+        <h3>📸 Event Gallery (Mga Larawan)</h3>
+        <p style="color: var(--text-muted); font-size: 14px;">Tingnan ang aming camping activities sa opisyal na Facebook Page:</p>
+        <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="btn-action">🖼️ TINGNAN ANG ALBUM SA FACEBOOK</a>
+    </div>
+
+    <!-- 3. CAMPSITES -->
+    <div id="campsites" class="content-section">
+        <h2>MCS Campsite Directory</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Mga subok at inirerekomendang camping sites ng club (may offline cache).</p>
+        <div id="campsite-list">
+            <p style="font-size:14px; color:var(--text-muted);">Inilo-load ang mga campsites...</p>
+        </div>
+    </div>
+
+    <!-- 4. CLUB CHAT ROOM -->
+    <div id="chat" class="content-section">
+        <h2>MCS Club Chat</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Live na talakayan ng mga opisyal at miyembro (huling 40 messages).</p>
+        <div class="chat-toolbar">
+            <span id="chat-role-label" style="font-size:12px; color:var(--navy-light); font-weight:700;">CAMANAVA</span>
+            <button type="button" id="load-older-btn" class="btn-action" style="padding:6px 12px; font-size:12px;" onclick="loadOlderClubMessages()">Load Older Messages</button>
+        </div>
+        <div class="chat-container">
+            <div id="chat-box-messages" class="chat-messages">
+                <div class="chat-bubble">
+                    <img class="chat-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231b4965'/><text x='50' y='58' font-size='30' text-anchor='middle' fill='%23f1c40f' font-family='sans-serif' font-weight='bold'>MCS</text></svg>" alt="Avatar">
+                    <div class="chat-content">
+                        <div class="chat-user-info">Nel Y. Naranja (Founder)</div>
+                        <div class="chat-text">Welcome sa ating MCS Club Chat Room! Ride safe palagi mga kumpanyero. 🏍️⛺</div>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input-text" class="auth-input" placeholder="Sumulat ng mensahe..." style="margin:0; flex:1;">
+                <button type="button" class="btn-action" style="padding:10px 18px; background:var(--gold-accent); color:var(--navy-dark);" onclick="submitChatMessage()">I-send</button>
+            </div>
+        </div>
+        <div id="chat-status-note" class="chat-note"></div>
+    </div>
+
+    <!-- 5. GEAR CHECKLIST -->
+    <div id="checklist" class="content-section">
+        <h2>Moto Camping Gear Checklist</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Auto-saved sa phone mo kahit walang signal:</p>
+        <div class="alert-box" style="border-left-color:var(--gold-accent);">
+            <strong>⛺ Shelter &amp; Sleeping:</strong>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="tent"> Tent (Waterproof) &amp; Tarp</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="mat"> Sleeping Bag / Camping Mat</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="pillow"> Inflatable Pillow</label>
+        </div>
+        <br>
+        <div class="alert-box">
+            <strong>🍳 Kitchen &amp; Cooking:</strong>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="stove"> Portable Cookset &amp; Mini Stove</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="fuel"> Butane Canister &amp; Lighter</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="mess"> Mess Kit (Plato, Baso, Kutsara)</label>
+        </div>
+        <br>
+        <div class="alert-box" style="border-left-color:#e74c3c;">
+            <strong>🔋 Power, Tools &amp; Lights:</strong>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="light"> Headlamp / Flashlight</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="power"> High Capacity Powerbank</label>
+            <label class="checklist-label"><input type="checkbox" class="gear-cb" data-id="tools"> Basic Motor Toolkit &amp; First Aid Kit</label>
+        </div>
+        <br>
+        <button type="button" class="btn-action" style="background:#5c677d; font-size:12px; padding:8px 16px;" onclick="resetGearChecklist()">↺ Reset Checklist</button>
+    </div>
+
+    <!-- 6. MERCH STORE -->
+    <div id="merch" class="content-section">
+        <h2>MCS Merchandise &amp; Jersey</h2>
+        <div class="list-item"><strong>MCS Official Jersey V1</strong><br>💰 ₱650.00 | 👕 S, M, L, XL, XXL</div>
+        <div class="list-item"><strong>Official Reflective Decal Sticker</strong><br>💰 ₱100.00 (Outdoor Vinyl)</div>
+    </div>
+
+    <!-- 7. PARTNER SHOPS & WEATHER -->
+    <div id="partners" class="content-section">
+        <h2>Partner Shops &amp; Weather</h2>
+        <div class="list-item"><strong>MCS Moto Garage (Caloocan)</strong><br>🎁 10% Off sa Labor at Tune-up</div>
+        <div class="list-item"><strong>Camp &amp; Ride Gear Shop</strong><br>🎁 5% Off sa camping tents</div>
+        <br>
+        <a href="https://bagong.pagasa.dost.gov.ph/" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#2980b9; width:100%; box-sizing:border-box; margin-bottom:8px;">🌤️ PAGASA Weather</a>
+        <a href="https://www.windy.com/" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#16a085; width:100%; box-sizing:border-box;">🌀 Windy Radar</a>
+    </div>
+
+    <!-- 8. DONATION -->
+    <div id="donation" class="content-section">
+        <h2>Charity QR Donation</h2>
+        <div class="alert-box">
+            <strong>Account Name:</strong> Moto Camper Society Treasurer<br>
+            <strong>GCash Number:</strong> (I-update kapag ready na ang official GCash QR/number)
+        </div>
+    </div>
+
+    <!-- 9. OFFICERS & LEGALITY -->
+    <div id="officers" class="content-section">
+        <h2>Mga Opisyal at Legalidad</h2>
+        <div class="alert-box" style="background:#fffdf6; border-left-color:var(--gold-accent);">
+            <strong>🛡️ SEC REGISTERED ASSOCIATION</strong><br>
+            SEC Reg. No: 2024090167877-76<br>
+            Name: MOTO CAMPER SOCIETY
+        </div>
+        <div class="list-item"><strong>Nel Y. Naranja</strong> — MCS Founder</div>
+        <div class="list-item"><strong>Benjie Dela Cruz</strong> — MCS Founder</div>
+        <div class="list-item"><strong>Marlyn L. Patriarca</strong> — MCS Founder</div>
+        <div class="list-item"><strong>Rolino B. Pabeloña</strong> — MCS BOD</div>
+        <div class="list-item"><strong>Kevin Canada</strong> — MCS BOD</div>
+        <div class="list-item"><strong>Mark P. Paimalan</strong> — National President (CAMANAVA)</div>
+    </div>
+
+    <!-- 10. SAFETY HUB -->
+    <div id="community" class="content-section">
+        <h2>Safety &amp; Community Hub</h2>
+        <a href="tel:09171234567" class="btn-sos">⚠️ TAWAGAN ANG LEAD MARSHAL</a>
+        <button type="button" class="btn-action" style="width:92%; background:#1b4965; margin-bottom:10px;" onclick="shareGPSLocation()">📍 Kunin / I-copy ang GPS Location</button>
+        <div id="gps-status" style="font-size:12px; color:var(--text-muted); margin-bottom:12px;"></div>
+        <div class="alert-box" style="background:#fff5f5; border-left-color:#e74c3c;">
+            📞 National Emergency: <a href="tel:911">911</a><br>
+            🚑 Red Cross: <a href="tel:143">143</a> / (02) 8790-2300<br>
+            🛣️ MMDA Metrobase: <a href="tel:136">136</a>
+        </div>
+        <div class="list-item">🙋‍♂️ <strong>Kamay Itinaas:</strong> Hinto / Stop</div>
+        <div class="list-item">👈 <strong>Kaliwa:</strong> Kakaliwa | 👉 <strong>Kanan:</strong> Kakanan</div>
+        <div class="list-item">👇 <strong>Kalsada:</strong> May Lubak / Hazard</div>
+    </div>
+
+    <footer style="margin: 36px auto 28px auto; color: rgba(255,255,255,0.45); font-size: 11px; letter-spacing: 1px; text-transform: uppercase;">
+        ⭐ MOTO CAMPER SOCIETY &copy; 2026 &bull; ALL RIGHTS RESERVED ⭐<br>
+        <span style="color: var(--gold-accent); font-weight: bold;">💻 Developed by: Rolino Bargo Pabeloña</span>
+    </footer>
+
+    <!-- FIREBASE MODULE (mcs-app-d41ba) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            collection,
+            addDoc,
+            query,
+            orderBy,
+            limit,
+            startAfter,
+            getDocs,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAyMNHHjp6-y_MUGReYLIn4cKOKAH8nf_s",
+            authDomain: "mcs-app-d41ba.firebaseapp.com",
+            projectId: "mcs-app-d41ba",
+            storageBucket: "mcs-app-d41ba.firebasestorage.app",
+            messagingSenderId: "280812255941",
+            appId: "1:280812255941:web:a0bb3fc2d170fb80d24eac",
+            measurementId: "G-2REW4EV30T"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        if (typeof window !== "undefined") {
+            try { getAnalytics(app); } catch (_) {}
+        }
+
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231b4965'/><circle cx='50' cy='38' r='16' fill='%23f1c40f'/><path d='M20 82c4-18 56-18 60 0' fill='%23f1c40f'/></svg>";
+
+        let currentUser = null;
+        let currentProfile = null;
+        let unsubscribeChat = null;
+        let oldestLoadedDoc = null;
+        let loadedMessages = [];
+
+        async function hashPin(pin) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+            return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        async function validateInviteCode(code) {
+            const cleanCode = code.trim().toUpperCase();
+            const snap = await getDoc(doc(db, "inviteCodes", cleanCode));
+            if (!snap.exists()) return { valid: false, reason: "Invalid invite code." };
+            const data = snap.data();
+            if (data.active === false) return { valid: false, reason: "Invite code is inactive." };
+            const usedCount = Number(data.usedCount || 0);
+            const maxUses = Number(data.maxUses ?? 1);
+            if (usedCount >= maxUses) return { valid: false, reason: "Invite code already used." };
+            return { valid: true, role: data.role || "member", code: cleanCode, usedCount };
+        }
+
+        function renderIceAndHeader() {
+            const name = currentProfile?.riderName || localStorage.getItem("mcs_user_fullname") || "MCS Trial Member";
+            const role = currentProfile?.role || "member";
+            const bike = currentProfile?.bike || localStorage.getItem("mcs_user_bike") || "—";
+            const blood = currentProfile?.bloodType || localStorage.getItem("mcs_user_blood") || "—";
+            const ice = currentProfile?.iceContact || localStorage.getItem("mcs_user_ice") || "—";
+            const avatar = currentProfile?.avatar || localStorage.getItem("mcs_user_avatar") || DEFAULT_AVATAR;
+
+            document.getElementById("header-user-name").textContent = name;
+            document.getElementById("header-user-email").textContent = currentUser?.email || "Settings & Security";
+            document.getElementById("header-user-avatar").src = avatar;
+            document.getElementById("modal-avatar-preview").src = avatar;
+            document.getElementById("chat-role-label").textContent = `${name} (${role})`;
+            document.getElementById("ice-card-summary").innerHTML =
+                `<strong>Rider:</strong> ${name}<br>` +
+                `<strong>Role:</strong> ${role}<br>` +
+                `<strong>Motor/Plate:</strong> ${bike}<br>` +
+                `<strong>Blood Type:</strong> ${blood}<br>` +
+                `<strong>Emergency Contact:</strong> ${ice}`;
+        }
+
+        function renderFirestoreChat(messages) {
+            localStorage.setItem("mcs_cached_chat", JSON.stringify(messages.slice(-40)));
+            const box = document.getElementById("chat-box-messages");
+            if (!messages.length) {
+                box.innerHTML = `<div class="chat-bubble"><div class="chat-content"><div class="chat-text">Wala pang messages sa Club Chat.</div></div></div>`;
+                return;
+            }
+            box.innerHTML = messages.map((m) => {
+                const isMe = currentUser && m.uid === currentUser.uid;
+                const ts = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString() : "";
+                return `
+                    <div class="chat-bubble ${isMe ? "msg-me" : ""}">
+                        <img class="chat-avatar" src="${DEFAULT_AVATAR}" alt="Avatar">
+                        <div class="chat-content">
+                            <div class="chat-user-info">${m.riderName || m.uid || "Rider"}${ts ? " • " + ts : ""}</div>
+                            <div class="chat-text">${m.text || ""}</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function subscribeClubChat() {
+            if (unsubscribeChat) unsubscribeChat();
+            oldestLoadedDoc = null;
+            loadedMessages = [];
+            const btn = document.getElementById("load-older-btn");
+            btn.disabled = false;
+
+            const q = query(collection(db, "clubMessages"), orderBy("createdAt", "desc"), limit(40));
+            unsubscribeChat = onSnapshot(q, (snap) => {
+                const latest = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+                if (snap.docs.length > 0) oldestLoadedDoc = snap.docs[snap.docs.length - 1];
+                loadedMessages = latest;
+                renderFirestoreChat(loadedMessages);
+                btn.disabled = snap.docs.length < 40;
+            }, (err) => {
+                document.getElementById("chat-status-note").textContent = err.message || "Error loading chat.";
+            });
+        }
+
+        window.loadOlderClubMessages = async function () {
+            if (!oldestLoadedDoc) return;
+            const btn = document.getElementById("load-older-btn");
+            const note = document.getElementById("chat-status-note");
+            btn.disabled = true;
+            note.textContent = "Loading older messages...";
+            try {
+                const q = query(
+                    collection(db, "clubMessages"),
+                    orderBy("createdAt", "desc"),
+                    startAfter(oldestLoadedDoc),
+                    limit(40)
+                );
+                const snap = await getDocs(q);
+                if (snap.empty) {
+                    note.textContent = "Wala nang mas lumang messages.";
+                    return;
+                }
+                const older = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+                oldestLoadedDoc = snap.docs[snap.docs.length - 1];
+                const existing = new Set(loadedMessages.map((m) => m.id));
+                loadedMessages = [...older.filter((m) => !existing.has(m.id)), ...loadedMessages];
+                renderFirestoreChat(loadedMessages);
+                btn.disabled = snap.docs.length < 40;
+                note.textContent = "";
+            } catch (err) {
+                note.textContent = err.message || "Failed to load older messages.";
+                btn.disabled = false;
+            }
+        };
+
+        // Override/wire global auth & chat handlers to Firebase
+        window.handleSignIn = async function () {
+            const email = document.getElementById("login-email").value.trim();
+            const pass = document.getElementById("login-pass").value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (err) {
+                alert(err.message || "Sign in failed.");
+            }
+        };
+
+        window.handleSignUp = async function () {
+            const inviteCode = document.getElementById("reg-invite").value;
+            const riderName = document.getElementById("reg-rider-name").value.trim();
+            const email = document.getElementById("reg-email").value.trim();
+            const pass = document.getElementById("reg-pass").value;
+            const iceContact = document.getElementById("reg-ice").value.trim();
+            if (pass.length < 6) return alert("Password must be at least 6 characters.");
+            try {
+                const check = await validateInviteCode(inviteCode);
+                if (!check.valid) return alert(check.reason);
+                const cred = await createUserWithEmailAndPassword(auth, email, pass);
+                await setDoc(doc(db, "users", cred.user.uid), {
+                    email,
+                    riderName: riderName || email,
+                    iceContact,
+                    role: check.role,
+                    inviteCode: check.code,
+                    createdAt: serverTimestamp()
+                });
+                await setDoc(doc(db, "inviteCodes", check.code), { usedCount: check.usedCount + 1 }, { merge: true });
+            } catch (err) {
+                alert(err.message || "Registration failed.");
+            }
+        };
+
+        window.handleForgotPassword = async function () {
+            const email = (document.getElementById("forgot-email").value || document.getElementById("login-email").value || currentUser?.email || "").trim();
+            if (!email) return alert("Ilagay muna ang iyong Email Address.");
+            try {
+                await sendPasswordResetEmail(auth, email);
+                alert("Naipadala ang password reset link sa " + email);
+                switchAuthView("view-login");
+            } catch (err) {
+                alert(err.message || "Hindi naipadala ang reset link.");
+            }
+        };
+
+        window.handleSignOut = async function () {
+            if (unsubscribeChat) unsubscribeChat();
+            await signOut(auth);
+        };
+
+        window.saveProfileData = async function () {
+            const newName = document.getElementById("edit-profile-name").value.trim();
+            if (!newName) return alert("Mangyaring i-type ang iyong Buong Pangalan.");
+            const bike = document.getElementById("edit-profile-bike").value.trim();
+            const bloodType = document.getElementById("edit-profile-blood").value.trim();
+            const iceContact = document.getElementById("edit-profile-ice").value.trim();
+            const avatar = document.getElementById("modal-avatar-preview").src;
+
+            localStorage.setItem("mcs_user_fullname", newName);
+            localStorage.setItem("mcs_user_avatar", avatar);
+            localStorage.setItem("mcs_user_bike", bike);
+            localStorage.setItem("mcs_user_blood", bloodType);
+            localStorage.setItem("mcs_user_ice", iceContact);
+
+            if (currentUser) {
+                try {
+                    await setDoc(doc(db, "users", currentUser.uid), {
+                        riderName: newName,
+                        bike,
+                        bloodType,
+                        iceContact,
+                        avatar,
+                        updatedAt: serverTimestamp()
+                    }, { merge: true });
+                    currentProfile = { ...(currentProfile || {}), riderName: newName, bike, bloodType, iceContact, avatar };
+                } catch (_) {}
+            }
+            renderIceAndHeader();
+            alert("Na-save na ang Profile & ICE Info.");
+            closeProfileModal();
+        };
+
+        window.saveAppPin = async function () {
+            const pin = document.getElementById("setting-pin-input").value.trim();
+            if (!/^\d{4}$/.test(pin)) return alert("Gumamit ng eksaktong 4 digits (hal. 1234).");
+            localStorage.setItem("mcs_pin_hash", await hashPin(pin));
+            alert("Na-save ang 4-digit Offline PIN.");
+        };
+
+        window.removeAppPin = function () {
+            localStorage.removeItem("mcs_pin_hash");
+            document.getElementById("setting-pin-input").value = "";
+            alert("Tinanggal ang Offline PIN.");
+        };
+
+        window.verifyAppPin = async function () {
+            const input = document.getElementById("unlock-pin-input");
+            const saved = localStorage.getItem("mcs_pin_hash");
+            if (!saved || (await hashPin(input.value.trim())) === saved) {
+                input.value = "";
+                document.getElementById("pin-lock-overlay").style.display = "none";
+            } else {
+                alert("Maling 4-digit PIN.");
+            }
+        };
+
+        window.submitChatMessage = async function () {
+            if (!navigator.onLine) return alert("⚠️ Offline ka ngayon. Magka-signal muna bago magpadala sa Club Chat.");
+            if (!currentUser) return alert("Mag-login muna bago magpadala sa Club Chat.");
+            const input = document.getElementById("chat-input-text");
+            const text = input.value.trim();
+            if (!text) return;
+            try {
+                await addDoc(collection(db, "clubMessages"), {
+                    uid: currentUser.uid,
+                    riderName: currentProfile?.riderName || localStorage.getItem("mcs_user_fullname") || currentUser.email,
+                    text,
+                    createdAt: serverTimestamp()
+                });
+                input.value = "";
+            } catch (err) {
+                alert(err.message || "Hindi naipadala ang mensahe.");
+            }
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user) {
+                document.getElementById("auth-overlay").style.display = "none";
+                try {
+                    const snap = await getDoc(doc(db, "users", user.uid));
+                    currentProfile = snap.exists() ? snap.data() : null;
+                } catch (_) {
+                    currentProfile = null;
+                }
+                renderIceAndHeader();
+                subscribeClubChat();
+                if (typeof window.loadCampsites === "function") window.loadCampsites();
+                if (localStorage.getItem("mcs_pin_hash")) {
+                    document.getElementById("pin-lock-overlay").style.display = "flex";
+                }
+            } else {
+                currentProfile = null;
+                document.getElementById("auth-overlay").style.display = "flex";
+                renderIceAndHeader();
+            }
+        });
+    </script>
+
+    <script>
+        var sheetCSVUrl = ''; // Ilagay ang published Google Sheets CSV link
+
+        function updateNetworkStatus() {
+            var badge = document.getElementById('network-status-badge');
+            if (!badge) return;
+            if (navigator.onLine) {
+                badge.textContent = '🟢 Online';
+                badge.classList.remove('offline');
+            } else {
+                badge.textContent = '🟡 Offline Mode';
+                badge.classList.add('offline');
+            }
+        }
+
+        function switchAuthView(viewId) {
+            document.querySelectorAll('.auth-toggle-view').forEach(function(v) {
+                v.classList.remove('active-view');
+                v.style.display = 'none';
+            });
+            var target = document.getElementById(viewId);
+            if (target) {
+                target.style.display = 'block';
+                target.classList.add('active-view');
+            }
+        }
+
+        function openProfileModal() {
+            var currentName = document.getElementById('header-user-name').innerText;
+            document.getElementById('edit-profile-name').value = (currentName === 'MCS Trial Member') ? '' : currentName;
+            document.getElementById('edit-profile-bike').value = localStorage.getItem('mcs_user_bike') || '';
+            document.getElementById('edit-profile-blood').value = localStorage.getItem('mcs_user_blood') || '';
+            document.getElementById('edit-profile-ice').value = localStorage.getItem('mcs_user_ice') || '';
+            document.getElementById('profile-modal').classList.add('modal-active');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.remove('modal-active');
+        }
+
+        function switchSettingsTab(paneId, btn) {
+            document.querySelectorAll('.settings-pane').forEach(function(p) { p.classList.remove('active'); });
+            document.querySelectorAll('.modal-tab-btn').forEach(function(b) { b.classList.remove('active'); });
+            document.getElementById(paneId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function previewModalAvatar(input) {
+            if (!input.files || !input.files[0]) return;
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = new Image();
+                img.onload = function() {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = 160;
+                    canvas.height = 160;
+                    canvas.getContext('2d').drawImage(img, 0, 0, 160, 160);
+                    document.getElementById('modal-avatar-preview').src = canvas.toDataURL('image/jpeg', 0.8);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
+        function syncOfflineData() {
+            loadCampsites();
+            document.getElementById('offline-cache-status').textContent = 'Na-check ang sync: ' + new Date().toLocaleTimeString();
+        }
+
+        function clearLocalAppCache() {
+            ['mcs_campsites_cache', 'mcs_gear_checked', 'mcs_cached_chat'].forEach(function(k) { localStorage.removeItem(k); });
+            if ('caches' in window) {
+                caches.keys().then(function(keys) { keys.forEach(function(k) { caches.delete(k); }); });
+            }
+            document.getElementById('offline-cache-status').textContent = 'Na-clear ang offline cache.';
+        }
+
+        document.getElementById('chat-input-text').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitChatMessage();
+            }
+        });
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(function(s) {
+                s.style.display = 'none';
+                s.classList.remove('active-section');
+            });
+            document.querySelectorAll('.nav-buttons .btn').forEach(function(b) {
+                b.classList.remove('active-nav');
+            });
+            var target = document.getElementById(sectionId);
+            if (target) {
+                target.style.display = 'block';
+                target.classList.add('active-section');
+            }
+            var btn = document.getElementById('nav-' + sectionId);
+            if (btn) {
+                btn.classList.add('active-nav');
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+
+        function initGearChecklist() {
+            var saved = JSON.parse(localStorage.getItem('mcs_gear_checked') || '{}');
+            document.querySelectorAll('.gear-cb').forEach(function(cb) {
+                var id = cb.getAttribute('data-id');
+                cb.checked = Boolean(saved[id]);
+                cb.addEventListener('change', function() {
+                    saved[id] = cb.checked;
+                    localStorage.setItem('mcs_gear_checked', JSON.stringify(saved));
+                });
+            });
+        }
+
+        function resetGearChecklist() {
+            localStorage.removeItem('mcs_gear_checked');
+            document.querySelectorAll('.gear-cb').forEach(function(cb) { cb.checked = false; });
+        }
+
+        function shareGPSLocation() {
+            var statusEl = document.getElementById('gps-status');
+            if (!navigator.geolocation) {
+                statusEl.textContent = 'Hindi suportado ang GPS sa device.';
+                return;
+            }
+            statusEl.textContent = 'Kinukuha ang GPS...';
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                var lat = pos.coords.latitude.toFixed(6);
+                var lng = pos.coords.longitude.toFixed(6);
+                var url = 'https://www.google.com/maps?q=' + lat + ',' + lng;
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
+                statusEl.innerHTML = 'Na-copy: <a href="' + url + '" target="_blank" rel="noopener noreferrer">' + lat + ', ' + lng + '</a>';
+            }, function() {
+                statusEl.textContent = 'Pakibukas ang GPS/Location permission.';
+            });
+        }
+
+        function renderCampsitesCSV(csvText) {
+            var lines = csvText.split('\n');
+            var html = '';
+            for (var i = 1; i < lines.length; i++) {
+                if (!lines[i] || !lines[i].trim()) continue;
+                var cols = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(function(v) { return v.replace(/^"|"$/g, '').trim(); });
+                var mapBtn = (cols[4] && cols[4].indexOf('http') === 0)
+                    ? '<a href="' + cols[4] + '" target="_blank" rel="noopener noreferrer" class="btn-action" style="font-size:12px; padding:6px 12px; margin-top:8px;">🗺️ Maps</a>' : '';
+                html += '<div class="list-item" style="background:#fafafa; border-radius:12px; margin-bottom:10px; border:1px solid #e2e8f0;">' +
+                    '<strong>📍 ' + (cols[0] || 'N/A') + '</strong><br>' +
+                    '<span style="font-size:12px; color:var(--text-muted);">' + (cols[1] || '') + '</span><br>' +
+                    '<span style="font-size:12px;">💰 ' + (cols[2] || 'N/A') + ' | 🚽 ' + (cols[3] || 'N/A') + '</span>' + mapBtn + '</div>';
+            }
+            document.getElementById('campsite-list').innerHTML = html || '<p>Walang campsite entry.</p>';
+        }
+
+        window.loadCampsites = function () {
+            var cached = localStorage.getItem('mcs_campsites_cache');
+            if (cached) renderCampsitesCSV(cached);
+            if (!sheetCSVUrl || !navigator.onLine) {
+                if (!cached) {
+                    document.getElementById('campsite-list').innerHTML = '<div class="alert-box">ℹ️ Walang cached campsites pa. I-set ang <code>sheetCSVUrl</code> kapag online.</div>';
+                }
+                return;
+            }
+            fetch(sheetCSVUrl).then(function(r) { return r.text(); }).then(function(csv) {
+                localStorage.setItem('mcs_campsites_cache', csv);
+                renderCampsitesCSV(csv);
+            }).catch(function() {
+                if (!cached) document.getElementById('campsite-list').innerHTML = '<div class="alert-box">⚠️ Hindi ma-load ang CSV.</div>';
+            });
+        };
+
+        var deferredPrompt;
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('install-app-btn').style.display = 'inline-block';
+        });
+
+        function installApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function() {
+                deferredPrompt = null;
+                document.getElementById('install-app-btn').style.display = 'none';
+            });
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('sw.js').catch(function() {});
+            });
+        }
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+        updateNetworkStatus();
+        initGearChecklist();
+    </script>
+</body>
+</html>
