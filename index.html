@@ -399,11 +399,12 @@
     </div>
 
     <!-- 2. EVENTS -->
+        <!-- 2. EVENTS -->
     <div id="events" class="content-section">
         <h2>Mga Kaganapan at Larawan</h2>
         <h3>📅 Rides &amp; Meetings Calendar</h3>
         <div style="position: relative; padding-bottom: 75%; height: 0; overflow: hidden; max-width: 100%; border: 2px solid var(--navy-medium); border-radius: 12px;">
-            <iframe src="https://calendar.google.com/calendar/embed?src=en.philippines%23holiday%40group.v.calendar.google.com&ctz=Asia%2FManila"
+            <iframe src="https://calendar.google.com/calendar/embed?src=b79d01ea59ec3f3b91b81365387920a0eaadb258e0fb97cc92a82000534d9d83%40group.calendar.google.com&ctz=Asia%2FManila"
                     title="MCS Events Calendar"
                     style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                     loading="lazy">
@@ -413,6 +414,7 @@
         <p style="color: var(--text-muted); font-size: 14px;">Tingnan ang aming camping activities sa opisyal na Facebook Page:</p>
         <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="btn-action">🖼️ TINGNAN ANG ALBUM SA FACEBOOK</a>
     </div>
+
 
     <!-- 3. CAMPSITES -->
     <div id="campsites" class="content-section">
@@ -497,10 +499,14 @@
     <!-- 8. DONATION -->
     <div id="donation" class="content-section">
         <h2>Charity QR Donation</h2>
-        <div class="alert-box">
-            <strong>Account Name:</strong> Moto Camper Society Treasurer<br>
-            <strong>GCash Number:</strong> (I-update kapag ready na ang official GCash QR/number)
+        <p style="color: var(--text-muted); font-size: 14px;">Para sa ating mga community outreach at charity rides. Maraming salamat sa suporta!</p>
+        <div class="alert-box" style="background:#fffdf6; border-left-color:var(--gold-accent);">
+            <strong>GCash Account Name:</strong> Kevin Canada<br>
+            <strong>GCash Number:</strong> <span id="gcash-number-text">09940562508</span>
         </div>
+        <br>
+        <button type="button" class="btn-action" style="width:100%; box-sizing:border-box; background:var(--gold-accent); color:var(--navy-dark);" onclick="copyGCashNumber()">📋 Copy GCash Number</button>
+        <div id="gcash-copy-status" style="font-size:12px; color:var(--navy-light); margin-top:8px; min-height:16px;"></div>
     </div>
 
     <!-- 9. OFFICERS & LEGALITY -->
@@ -994,6 +1000,20 @@
             }, function() {
                 statusEl.textContent = 'Pakibukas ang GPS/Location permission.';
             });
+        }
+
+        function copyGCashNumber() {
+            var num = '09940562508';
+            var statusEl = document.getElementById('gcash-copy-status');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(num).then(function() {
+                    statusEl.textContent = 'Na-copy na ang GCash number: ' + num;
+                }).catch(function() {
+                    statusEl.textContent = 'I-copy nang manual: ' + num;
+                });
+            } else {
+                statusEl.textContent = 'I-copy nang manual: ' + num;
+            }
         }
 
         function renderCampsitesCSV(csvText) {
